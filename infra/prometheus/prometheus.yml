@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "ecommerce-microservices"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets:
+          - "host.docker.internal:8080" # api-gateway
+          - "host.docker.internal:8081" # auth-service
+          - "host.docker.internal:8082" # user-service
+          - "host.docker.internal:8083" # catalog-service
+          - "host.docker.internal:8084" # inventory-service
+          - "host.docker.internal:8085" # cart-service
+          - "host.docker.internal:8086" # order-service
+          - "host.docker.internal:8087" # payment-service
+          - "host.docker.internal:8088" # notification-service
+          - "host.docker.internal:8089" # shipping-service
+          - "host.docker.internal:8091" # storefront-bff

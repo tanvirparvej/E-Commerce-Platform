@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8091}
+
+spring:
+  application:
+    name: storefront-bff
+  threads:
+    virtual:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/.well-known/jwks.json}
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+services:
+  connect-timeout-ms: ${SERVICES_CONNECT_TIMEOUT_MS:2000}
+  read-timeout-ms: ${SERVICES_READ_TIMEOUT_MS:3000}
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://localhost:8083}
+  inventory:
+    url: ${INVENTORY_SERVICE_URL:http://localhost:8084}
+  cart:
+    url: ${CART_SERVICE_URL:http://localhost:8085}
+  user:
+    url: ${USER_SERVICE_URL:http://localhost:8082}
+  order:
+    url: ${ORDER_SERVICE_URL:http://localhost:8086}
+  payment:
+    url: ${PAYMENT_SERVICE_URL:http://localhost:8087}
+  shipping:
+    url: ${SHIPPING_SERVICE_URL:http://localhost:8089}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

@@ -44,23 +44,34 @@ This platform is a **pure microservices, event-driven, CQRS-enabled e-commerce s
 
 ## 3. High-Level System Architecture
 
+### 3.1 API Gateway vs. BFF (Backend for Frontend)
+- **`api-gateway` (`:8080`) — Edge Traffic & Security Gate:** Single public entry point handling CORS, Redis rate limiting, RS256 JWT validation (JWKS), Redis `jti` blacklist checks, `X-Correlation-ID` injection, and aggregated Swagger. **Zero** screen-specific JSON reshaping or business logic.
+- **`storefront-bff` (`:8091`) — UI Screen Aggregator (Behind Gateway):** Owns **no database tables**. Sits behind `api-gateway` (`/api/v1/bff/storefront/**`) and uses Java 21 Virtual Threads (`RestClient`) to call 2–4 downstream services in parallel, returning a single tailored payload per Angular screen (e.g., Product Detail = `catalog` + `inventory`; Checkout Summary = `cart` + `user` + `inventory`; Order Tracking = `order` + `payment` + `shipping`). Simple 1:1 endpoints (`/api/v1/auth/**`, `/api/v1/orders/**`) pass straight through the Gateway.
+
 ```mermaid
 flowchart LR
     Client["Angular 19 UI (Storefront & Admin)"] -->|HTTPS + JWT| GW["API Gateway :8080 (Rate Limit, Auth, Routing)"]
 
     subgraph Platform["Platform Infrastructure"]
-        CFG["Config Server :8888"]
+        CFG["Config Server :8888 (Pack C)"]
         DISC["Discovery Server (Eureka) :8761"]
     end
 
-    GW --> AUTH["auth-service :8081"]
-    GW --> USER["user-service :8082"]
-    GW --> CAT["catalog-service :8083 (CQRS + Search)"]
-    GW --> INV["inventory-service :8084"]
-    GW --> CART["cart-service :8085"]
-    GW --> ORD["order-service :8086 (CQRS + Saga)"]
-    GW --> PAY["payment-service :8087"]
-    GW --> SHIP["shipping-service :8089"]
+    GW -->|/api/v1/bff/**| BFF["storefront-bff :8091 (Parallel UI Aggregation)"]
+    GW --> AUTH["auth-service :8081 [Core]"]
+    GW --> CAT["catalog-service :8083 [Core - CQRS + Search]"]
+    GW --> CART["cart-service :8085 [Core]"]
+    GW --> ORD["order-service :8086 [Core - CQRS + Saga]"]
+    GW --> USER["user-service :8082 [Pack A]"]
+    GW --> INV["inventory-service :8084 [Pack A]"]
+    GW --> PAY["payment-service :8087 [Pack B]"]
+    GW --> SHIP["shipping-service :8089 [Pack B]"]
+
+    BFF -->|Parallel Read| CAT
+    BFF -->|Parallel Read| INV
+    BFF -->|Parallel Read| CART
+    BFF -->|Parallel Read| USER
+    BFF -->|Parallel Read| ORD
 
     CAT --> REDIS[("Redis 7 (Cache, Cart, Locks, Rate Limit)")]
     CART --> REDIS
@@ -75,7 +86,7 @@ flowchart LR
     ORD --> PG_ORD[("order_db")]
     PAY --> PG_PAY[("payment_db")]
     SHIP --> PG_SHIP[("shipping_db")]
-    NOTIF["notification-service :8088"] --> PG_NOTIF[("notification_db")]
+    NOTIF["notification-service :8088 [Pack B]"] --> PG_NOTIF[("notification_db")]
 
     ORD <-->|Saga Commands & Events| KAFKA[["Apache Kafka (KRaft)"]]
     INV <--> KAFKA
@@ -91,15 +102,15 @@ flowchart LR
 
 ## 4. Target Repository Layout
 
-Organize `F:\E-Commerce-Platform` as a clean monorepo so shared infra, Docker Compose, Jenkins pipelines, and microservices live cohesively while remaining independently buildable:
+Organize `F:\E-Commerce-Platform` as a clean monorepo so shared infra, Docker Compose, Jenkins pipelines, and microservices live cohesively while remaining independently buildable (code developed on Windows, containers/infra hosted on Ubuntu VM `tanvirdev` at `192.168.0.200`):
 
 ```text
 F:\E-Commerce-Platform\
 ├── PROJECT_PLAN.md                     # Master architecture & execution plan (this file)
 ├── README.md                           # Quickstart & local run instructions
 ├── pom.xml                             # Root Maven parent/BOM (versions & compiler plugins)
-├── docker-compose.infra.yml            # Postgres (multi-db), Redis, Kafka KRaft, Zipkin, Prometheus, Grafana, Mailpit, Jenkins
-├── docker-compose.apps.yml             # All Spring Boot services + Angular Nginx container
+├── docker-compose.infra.yml            # Core profile: Postgres, Redis, Kafka; Observability profile: Zipkin, Prometheus, Grafana, Mailpit
+├── docker-compose.apps.yml             # All Spring Boot services + BFF + Angular Nginx container
 ├── Jenkinsfile                         # Root monorepo pipeline (affected-service detection + full build)
 ├── infra/
 │   ├── postgres/init-databases.sql     # Creates auth_db, user_db, catalog_db, inventory_db, order_db, payment_db, shipping_db, notification_db
@@ -109,19 +120,21 @@ F:\E-Commerce-Platform\
 ├── libs/
 │   └── common-kernel/                  # Minimal shared contracts: ApiResponse, ProblemDetail, BaseEvent, CorrelationFilter, Idempotency
 ├── platform/
-│   ├── config-server/                  # :8888 Spring Cloud Config Server + native/git config repo
-│   ├── discovery-server/               # :8761 Eureka Server
-│   └── api-gateway/                    # :8080 Spring Cloud Gateway (JWT, Redis RateLimiter, OpenAPI aggregator)
+│   ├── discovery-server/               # :8761 Eureka Server [Core]
+│   ├── config-server/                  # :8888 Spring Cloud Config Server [Pack C]
+│   └── api-gateway/                    # :8080 Spring Cloud Gateway (JWT, Redis RateLimiter, OpenAPI aggregator) [Core]
+├── bff/
+│   └── storefront-bff/                 # :8091 Angular Storefront BFF (Parallel composition via RestClient + Virtual Threads) [Pack A / Core+]
 ├── services/
-│   ├── auth-service/                   # :8081 Identity, RS256 JWT, JWKS, Refresh Tokens
-│   ├── user-service/                   # :8082 Profiles & Addresses
-│   ├── catalog-service/                # :8083 Products, Categories, Variants, CQRS Read View & Search
-│   ├── inventory-service/              # :8084 Stock, Warehouses, Reservations, Redisson Locks
-│   ├── cart-service/                   # :8085 Redis Shopping Cart & Guest Merge
-│   ├── order-service/                  # :8086 CQRS Order Write/Read + Saga Orchestrator + Outbox
-│   ├── payment-service/                # :8087 Idempotent Payments, Ledger, Refunds
-│   ├── notification-service/           # :8088 Kafka Consumer -> Email/In-App + DLQ
-│   └── shipping-service/               # :8089 Shipments, Carrier Tracking, Delivery Events
+│   ├── auth-service/                   # :8081 Identity, RS256 JWT, JWKS, Refresh Tokens [Core]
+│   ├── catalog-service/                # :8083 Products, Categories, Variants, CQRS Read View & Search [Core]
+│   ├── cart-service/                   # :8085 Redis Shopping Cart & Guest Merge [Core]
+│   ├── order-service/                  # :8086 CQRS Order Write/Read + Saga Orchestrator + Outbox [Core]
+│   ├── user-service/                   # :8082 Profiles & Addresses [Pack A]
+│   ├── inventory-service/              # :8084 Stock, Warehouses, Reservations, Redisson Locks [Pack A]
+│   ├── payment-service/                # :8087 Idempotent Payments, Ledger, Refunds [Pack B]
+│   ├── notification-service/           # :8088 Kafka Consumer -> Email/In-App + DLQ [Pack B]
+│   └── shipping-service/               # :8089 Shipments, Carrier Tracking, Delivery Events [Pack B]
 ├── frontend/
 │   └── ecommerce-ui/                   # Angular 19 Workspace (Storefront + Admin Portal)
 └── docs/
@@ -135,29 +148,37 @@ F:\E-Commerce-Platform\
 
 Every AI agent implementing any service **must** follow these exact conventions to guarantee seamless integration.
 
-### 5.1 Standard Package Layout (Per Microservice)
-Inside `services/<service-name>/src/main/java/com/ecommerce/<service>/`:
+### 5.1 Standard CQRS Package Layout (Per Microservice)
+Write models (`command/`) and Read projections (`query/`) never share DTOs, handlers, or repositories. Inside `services/<service-name>/src/main/java/com/ecommerce/<service>/`:
 ```text
 ├── <Service>Application.java
-├── config/                  # Security, Redis, Kafka, OpenAPI, VirtualThreads configs
 ├── api/
-│   ├── controller/          # REST controllers (thin! delegates to CommandBus / QueryService)
-│   └── dto/                 # Request/Response Java records with Jakarta Validation
+│   ├── controller/
+│   │   ├── <Domain>CommandController.java   # POST/PUT/DELETE (thin; dispatches Commands)
+│   │   └── <Domain>QueryController.java     # GET (thin; dispatches Queries)
+│   └── dto/                                 # Separate Write Request & Read Projection Response records
 ├── application/
-│   ├── command/             # CQRS Write Side: Command records + CommandHandlers (@Transactional)
-│   ├── query/               # CQRS Read Side: Query records + QueryHandlers (@Transactional(readOnly = true))
-│   └── saga/                # (If applicable) Saga state machine / step handlers
+│   ├── command/                             # CQRS Write Side: Command records + Handlers (@Transactional)
+│   ├── query/                               # CQRS Read Side: Query records + Handlers (@Transactional(readOnly = true))
+│   ├── projection/                          # Updates Read projections from domain/Kafka events
+│   └── saga/                                # (If applicable) Saga state machine / step handlers
 ├── domain/
-│   ├── model/               # JPA Entities / Aggregates / Value Objects / Enums
-│   ├── repository/          # Write & Read Spring Data repositories
-│   └── exception/           # Domain-specific exceptions mapped to HTTP status
+│   ├── model/                               # Write Aggregates / Entities / Value Objects / Enums
+│   ├── repository/
+│   │   ├── <Domain>WriteRepository.java     # JPA repository for normalized write tables
+│   │   └── <Domain>ReadRepository.java      # Projection / native tsvector queries on read views
+│   └── exception/                           # Domain-specific exceptions mapped to HTTP status
 ├── infrastructure/
-│   ├── cache/               # Redis cache adapters / Redisson lock helpers
-│   ├── messaging/           # Kafka Producers, Consumers, Outbox Poller, DLQ handlers
-│   └── client/              # External/internal RestClient or Feign adapters
+│   ├── cache/                               # Redis cache adapters / Redisson lock helpers
+│   ├── messaging/                           # Kafka Producers, Consumers, Outbox Poller, DLQ handlers
+│   ├── client/                              # External/internal RestClient or Feign adapters
+│   └── config/                              # Security, Redis, Kafka, OpenAPI, VirtualThreads configs
 └── src/main/resources/
     ├── application.yml
-    └── db/migration/        # Flyway: V1__init_schema.sql, V2__outbox_table.sql
+    └── db/migration/
+        ├── V1__write_tables.sql             # Normalized write tables
+        ├── V2__read_projections.sql         # Denormalized read views & search indexes
+        └── V3__outbox_and_processed.sql     # outbox_events + processed_events tables
 ```
 
 ### 5.2 API & Error Handling Contract
@@ -284,12 +305,22 @@ Each service specification below contains everything an AI agent needs to scaffo
 #### C. `api-gateway` (`:8080`)
 - **Stack:** `spring-cloud-starter-gateway`, `spring-boot-starter-data-redis-reactive`, `spring-boot-starter-oauth2-resource-server`
 - **Features:**
-  - Route predicates for all `/api/v1/**` paths via `lb://<service-name>`
+  - Route predicates for all `/api/v1/**` and `/api/v1/bff/**` paths via `lb://<service-name>`
   - Redis Token-Bucket `RequestRateLimiter` (KeyResolver by `userId` or client `IP`)
   - JWT signature validation + Redis `auth:blacklist:{jti}` filter
   - Global `CorrelationId` pre/post filter
   - Aggregated Swagger UI (`/swagger-ui.html`) pulling `/v3/api-docs` from downstream services
   - CORS configuration for Angular (`http://localhost:4200` + prod origin)
+
+#### D. `bff/storefront-bff` (`:8091` — Backend for Frontend)
+- **Stack:** Spring Boot 3.4 Web (Java 21 Virtual Threads), `RestClient`, `spring-boot-starter-oauth2-resource-server`
+- **Role:** Screen-oriented read aggregation & client workflow composer for Angular Storefront (zero database ownership).
+- **Endpoints:**
+  - `GET /api/v1/bff/storefront/products/{slug}` -> parallel calls to `catalog-service` + `inventory-service`
+  - `GET /api/v1/bff/storefront/checkout-summary` -> parallel calls to `cart-service` + `user-service` (addresses) + `inventory-service` (live stock check)
+  - `GET /api/v1/bff/storefront/orders/{orderId}` -> parallel calls to `order-service` + `payment-service` + `shipping-service`
+  - `GET /api/v1/bff/storefront/home` -> featured categories/products + unread notification count + cart count
+- **Resilience:** Circuit breakers/timeouts per downstream call so non-critical panels (e.g., inventory badge or notifications) degrade gracefully without failing the whole page.
 
 ---
 
@@ -476,17 +507,18 @@ Each service specification below contains everything an AI agent needs to scaffo
 
 ## 9. Jenkins CI/CD & DevOps Plan
 
-### 9.1 Local Infrastructure (`docker-compose.infra.yml`)
-- **PostgreSQL 16** (single container in dev running `init-databases.sql` for 8 isolated logical databases; separate RDS/instances in production)
-- **Redis 7** + RedisInsight
-- **Apache Kafka 3.8 (KRaft)** + Kafka UI (`:8090`)
-- **Mailpit** (`:8025` UI / `:1025` SMTP) for email verification in dev
-- **Observability:** Zipkin (`:9411`), Prometheus (`:9090`), Grafana (`:3000`)
-- **Jenkins LTS** (`:8088` or `:8095`) with Docker socket mount & Maven/Node/JDK 21 agents
+### 9.1 Remote VM Infrastructure (`docker-compose.infra.yml` on `tanvirdev` `192.168.0.200`, 4 GB RAM)
+- **Default Core Profile (3 lightweight containers for Core Basic Flow):**
+  - **PostgreSQL 16** (single container running `init-databases.sql` for 8 isolated logical databases)
+  - **Redis 7**
+  - **Apache Kafka 3.8 (KRaft)**
+- **Optional `--profile tools` / `--profile observability` (enabled in Module Pack C or when needed):**
+  - Kafka UI (`:8090`), Mailpit (`:8025` UI / `:1025` SMTP)
+  - Zipkin (`:9411`), Prometheus (`:9090`), Grafana (`:3000`), Jenkins LTS (`:8088` / `:8095`)
 
 ### 9.2 Jenkins Pipeline Architecture (`Jenkinsfile`)
 Declarative multi-stage pipeline with **affected-service detection** (`git diff` changeset analysis) so PRs only rebuild/test modified services while `main` runs full integration checks:
-1. **Stage 1 — Checkout & Change Detection:** Identify changed modules (`common-kernel`, `services/*`, `frontend`).
+1. **Stage 1 — Checkout & Change Detection:** Identify changed modules (`common-kernel`, `services/*`, `bff/*`, `frontend`).
 2. **Stage 2 — Build & Code Quality:** `mvn clean verify -DskipITs` (Unit tests + Checkstyle/Spotless formatting) and `ng lint && ng test` for Angular.
 3. **Stage 3 — Integration Tests (Testcontainers):** Run `*IT.java` against real ephemeral Postgres, Redis, and Kafka containers.
 4. **Stage 4 — Package & Docker Image Build:** Multi-stage `Dockerfile` (Eclipse Temurin 21 JRE Alpine, non-root user) + Angular Nginx build.
@@ -495,75 +527,96 @@ Declarative multi-stage pipeline with **affected-service detection** (`git diff`
 
 ---
 
-## 10. Step-by-Step Execution Roadmap (Multi-Week Plan)
+## 10. Modular Core-First Execution Roadmap & Parallel Multi-Agent Waves
 
-Each phase has explicit **deliverables**, **AI Agent execution units**, and a **Verification Gate** that must pass before starting the next phase.
+Instead of building every service up front, we start with a **6-Service Core Slice (First Basic Flow)** + **3 Core Infra Containers**, then plug in additional module packs without rewriting existing services.
 
-### Phase 0: Repository, Infrastructure & Shared Kernel (Week 1 — Days 1-3)
-- [ ] Initialize root Maven parent `pom.xml` (Java 21, Spring Boot 3.4.x, Spring Cloud 2024.0.x, Testcontainers BOM).
-- [ ] Create `docker-compose.infra.yml` + `infra/postgres/init-databases.sql` + Prometheus/Grafana configs.
-- [ ] Verify all infra containers boot cleanly (`Postgres`, `Redis`, `Kafka`, `Zipkin`, `Prometheus`, `Grafana`, `Mailpit`).
-- [ ] Build `libs/common-kernel` (`ApiResponse`, `ProblemDetail` handler, `BaseEvent`, `CorrelationIdFilter`, `Outbox` base).
-- **Gate 0:** `mvn clean install` on `libs/common-kernel` passes; `docker compose -f docker-compose.infra.yml up -d` healthy.
+```text
+Phase 0 (MUST COMPLETE FIRST: Parent POM + common-kernel + Core Infra)
+   │
+   ├──► Wave 1A [Parallel]: discovery-server + auth-service + catalog-service + cart-service + order-service
+   ├──► Wave 1B [Parallel]: frontend/ecommerce-ui (Angular 19 shell + auth + catalog + cart + order pages)
+   │       │
+   │       ▼ (after auth-service & discovery-server contracts exist)
+   └──► Wave 1C: api-gateway ──► Gate 1: FIRST BASIC FLOW WORKS END-TO-END
+           │
+           ├──► Module Pack A [Parallel]: user-service + inventory-service + storefront-bff
+           ├──► Module Pack B [Parallel]: payment-service + shipping-service + notification-service
+           └──► Module Pack C [Parallel]: config-server + observability + Jenkinsfile + Dockerfiles
+```
 
-### Phase 1: Platform Backbone & Security Foundation (Week 1 — Days 4-7)
-- [ ] **Agent Task 1A:** Build `discovery-server` (`:8761`) & `config-server` (`:8888`) with Dockerfiles.
-- [ ] **Agent Task 1B:** Build `auth-service` (`:8081`) — Register, Login, RS256 JWT, JWKS, Refresh Token, Redis Blacklist, `UserRegisteredEvent` outbox.
-- [ ] **Agent Task 1C:** Build `api-gateway` (`:8080`) — Routes, JWKS JWT validation, Redis rate limiting, Redis `jti` blacklist filter, Swagger aggregation.
-- [ ] **Agent Task 1D:** Build `user-service` (`:8082`) — Consumes `auth.user.registered`, Profile & Address CRUD.
-- **Gate 1:** End-to-end Postman/curl flow through `api-gateway`: Register -> Kafka event -> `user-service` auto-creates profile -> Login -> Access `/api/v1/users/me` -> Logout -> Token rejected by Gateway.
+### Phase 0: Repository, Core Infra & Shared Kernel (Sequential Gate)
+- [x] Initialize root Maven parent `pom.xml` (Java 21, Spring Boot 3.4.x, Spring Cloud 2024.0.x, Testcontainers BOM).
+- [x] Create `docker-compose.infra.yml` (Core: Postgres, Redis, Kafka KRaft; Profiles: Observability & Jenkins) + `infra/postgres/init-databases.sql`.
+- [x] Deploy & verify Core Infra containers on Ubuntu VM `192.168.0.200`.
+- [x] Build & install `libs/common-kernel` (`ApiResponse`, `ProblemDetail` handler, `BaseEvent`, `CorrelationIdFilter`, `Outbox` base, `SecurityUser`).
+- **Gate 0:** `mvn clean install` on `libs/common-kernel` passes; Postgres, Redis, and Kafka are healthy on `192.168.0.200`. (`PASSED`)
 
-### Phase 2: Product Catalog (CQRS), Inventory & Cart (Week 2)
-- [ ] **Agent Task 2A:** Build `catalog-service` (`:8083`) — Write commands (Categories/Products/Variants), CQRS `product_read_view` + Postgres `tsvector` search + Redis cache-aside.
-- [ ] **Agent Task 2B:** Build `inventory-service` (`:8084`) — Stock management, Redisson locks, `@Version` optimistic locking, reservation TTL sweeper, Kafka consumer for `catalog.product.created`.
-- [ ] **Agent Task 2C:** Build `cart-service` (`:8085`) — Redis guest & user cart, SKU validation via `catalog-service`, guest-to-user merge.
-- **Gate 2:** Create products via Admin API -> stock initialized in `inventory-service` -> search products via CQRS read endpoint (verify Redis cache hit) -> add to guest cart -> merge into user cart.
+### Phase 1 (Core Slice — First Basic Flow: Register -> Browse -> Cart -> Order)
+*(Can run in parallel via subagents once Gate 0 passes)*
+- [x] **Agent 1A:** `platform/discovery-server` (`:8761`)
+- [x] **Agent 1B:** `services/auth-service` (`:8081`) — Register, Login, RS256 JWT, JWKS, Refresh Token, Redis Blacklist, `UserRegisteredEvent` outbox
+- [x] **Agent 1C:** `services/catalog-service` (`:8083`) — CQRS Write/Read (`product_read_view` + Postgres `tsvector` search + Redis cache-aside)
+- [x] **Agent 1D:** `services/cart-service` (`:8085`) — Redis guest & user cart, SKU validation via `catalog-service`, guest-to-user merge
+- [x] **Agent 1E:** `services/order-service` (`:8086`) — CQRS Order Write/Read, `Idempotency-Key`, Outbox (`OrderCreatedEvent`), Saga state machine base
+- [x] **Agent 1F (Wave 1C):** `platform/api-gateway` (`:8080`) — Routes, JWKS JWT validation, Redis rate limiting, `jti` blacklist filter, Swagger aggregation
+- **Gate 1 (Basic Flow):** Through `api-gateway`: Register -> Login -> Create & Search Products (CQRS) -> Add to Cart -> Place Order -> View Order History. (`PASSED`)
 
-### Phase 3: Checkout Saga, Payments, Shipping & Notifications (Week 3)
-- [ ] **Agent Task 3A:** Build `payment-service` (`:8087`) — `PaymentGatewayAdapter` (Mock + Stripe-ready), ledger, idempotent Kafka authorize/refund handlers.
-- [ ] **Agent Task 3B:** Build `order-service` (`:8086`) — CQRS Order Write/Read, `Idempotency-Key`, Saga Orchestrator (`PENDING` -> `INVENTORY_RESERVED` -> `CONFIRMED` + compensations), Outbox poller.
-- [ ] **Agent Task 3C:** Build `shipping-service` (`:8089`) — Shipment creation on `shipping.create.cmd`, carrier status updates -> `order-service`.
-- [ ] **Agent Task 3D:** Build `notification-service` (`:8088`) — Consumes domain events, sends HTML emails to Mailpit, stores in-app notifications, DLQ handling.
-- **Gate 3:** Execute 3 full Saga tests: (1) Happy Path (Order -> Inventory Reserved -> Payment Succeeded -> Confirmed -> Cart Cleared -> Shipment Created -> Email in Mailpit); (2) Out-of-Stock Failure; (3) Payment Declined -> Inventory Compensating Release verified!
+### Phase 2 (Module Pack A — Profiles, Real Inventory Locking & BFF)
+*(All 3 services can run in parallel via subagents)*
+- [x] **Agent 2A:** `services/user-service` (`:8082`) — Consumes `auth.user.registered`, Profile & Address CRUD
+- [x] **Agent 2B:** `services/inventory-service` (`:8084`) — Stock management, Redisson locks, `@Version` optimistic locking, reservation TTL sweeper, Kafka consumer for `catalog.product.created` & `inventory.*.cmd`
+- [x] **Agent 2C:** `bff/storefront-bff` (`:8091`) — Parallel aggregation (`RestClient` + Virtual Threads) for Product Detail, Checkout Summary, Order Detail; add `/api/v1/bff/**` route in `api-gateway`
+- **Gate 2:** Product Detail BFF combines catalog + live stock; Order reserves real inventory with concurrent thread test passing. (`PASSED`)
 
-### Phase 4: Angular 19 Storefront & Admin Portal (Week 4)
-- [ ] **Agent Task 4A:** Bootstrap Angular 19 app (`frontend/ecommerce-ui`), Tailwind/Material, Auth interceptors, Signal stores, Layout.
-- [ ] **Agent Task 4B:** Storefront pages (Catalog search/filter, Product detail + variants, Cart drawer, Checkout with `Idempotency-Key`, Order tracking).
-- [ ] **Agent Task 4C:** Admin Portal (Product/Variant manager, Inventory adjustment, Order & Shipment dashboard).
+### Phase 3 (Module Pack B — Payments, Shipping, Notifications & Full Saga)
+*(All 3 new services + `order-service` Saga wiring can run in parallel)*
+- [ ] **Agent 3A:** `services/payment-service` (`:8087`) — `PaymentGatewayAdapter` (Mock + Stripe-ready), double-entry ledger, idempotent Kafka authorize/refund handlers
+- [ ] **Agent 3B:** `services/shipping-service` (`:8089`) — Shipment creation on `shipping.create.cmd`, carrier status updates -> `order-service`
+- [ ] **Agent 3C:** `services/notification-service` (`:8088`) — Consumes domain events, sends HTML emails to Mailpit, stores in-app notifications, DLQ handling
+- [ ] **Agent 3D:** Wire full Saga orchestration & compensations in `order-service` (`inventory.reserve.cmd` -> `payment.authorize.cmd` -> `inventory.commit.cmd` + `shipping.create.cmd`, plus `inventory.release.cmd` / `payment.refund.cmd`)
+- **Gate 3:** Execute 3 full Saga tests: (1) Happy Path; (2) Out-of-Stock Failure; (3) Payment Declined -> Inventory Compensating Release verified.
+
+### Phase 4 (Frontend — Angular 19 Storefront & Admin Portal)
+*(Can overlap with Phases 1–3 once DTO/OpenAPI contracts are defined)*
+- [ ] **Agent 4A:** Bootstrap Angular 19 app (`frontend/ecommerce-ui`), Tailwind/Material, Auth interceptors, Signal stores, Layout
+- [ ] **Agent 4B:** Storefront pages consuming `/api/v1/bff/storefront/**` & `/api/v1/**`
+- [ ] **Agent 4C:** Admin Portal (Product/Variant manager, Inventory adjustment, Order & Shipment dashboard)
 - **Gate 4:** Complete browser E2E user journey: Browse -> Add to Cart -> Register/Login (Cart merges) -> Checkout -> Track Order -> Admin marks Delivered.
 
-### Phase 5: Jenkins CI/CD, Observability & Hardening (Week 5)
-- [ ] Create production-grade multi-stage `Dockerfile`s for every service and `docker-compose.apps.yml`.
-- [ ] Configure `Jenkinsfile` (root + per-service pipelines), Testcontainers CI execution, Trivy image scan.
-- [ ] Configure Grafana dashboards (JVM memory/threads, HTTP p95 latency, Kafka consumer lag, Redis hit rate) + Zipkin trace verification across Gateway -> Order -> Inventory -> Payment.
-- [ ] Load test checkout & catalog search endpoints (k6 or JMeter) to validate Redis cache, Redisson locks, and Postgres indexes.
-- **Gate 5:** Push a commit -> Jenkins builds, runs unit + Testcontainers ITs, scans images, deploys full stack cleanly.
+### Phase 5 (Module Pack C — Config Server, CI/CD, Observability & Hardening)
+- [ ] Add `platform/config-server` (`:8888`), multi-stage `Dockerfile`s for every service/BFF/UI, and `docker-compose.apps.yml`.
+- [ ] Configure `Jenkinsfile`, Testcontainers CI execution, Trivy image scan.
+- [ ] Enable `observability` profile (Zipkin, Prometheus, Grafana dashboards) + k6/JMeter load test.
+- **Gate 5:** Push a commit -> Jenkins builds, runs unit + Testcontainers ITs, scans images, deploys full stack cleanly to `tanvirdev`.
 
 ---
 
-## 11. AI-Agent Execution Playbook (How We Will Build This Together)
+## 11. AI-Agent Execution Playbook (Multi-Agent Rules)
 
-When executing any task in this plan, each AI agent (or subagent) should receive a bounded prompt referencing this file:
-1. **Read `PROJECT_PLAN.md`** (specifically Section 5 Standards + the target service's Section 7 Blueprint).
-2. **Scope strictly** to the assigned module/service—never modify unrelated services or bypass `common-kernel` contracts.
+When executing any task in this plan, each AI agent (or subagent) receives a bounded prompt referencing this file:
+1. **Read `PROJECT_PLAN.md`** (Section 5 CQRS Standards + target service's Section 7 Blueprint).
+2. **Scope strictly** to the assigned module/service (`services/<name>` or `bff/<name>`)—never modify unrelated services or bypass `common-kernel` contracts. (Use isolated git worktrees/`share` workspaces when multiple subagents edit in parallel.)
 3. **Implement in order:**
    - Maven `pom.xml` + `application.yml`
-   - Flyway SQL migrations (`V1__...sql`)
-   - Domain entities + repositories
-   - CQRS Commands/Queries + Services + Kafka/Redis infrastructure
-   - REST Controllers + OpenAPI annotations
+   - Flyway SQL migrations (`V1__write_tables.sql`, `V2__read_projections.sql`, `V3__outbox_and_processed.sql`)
+   - Domain entities + `Write`/`Read` repositories
+   - CQRS Commands/Queries/Projections + Kafka/Redis infrastructure
+   - Thin Command/Query REST Controllers + OpenAPI annotations
    - Unit Tests + Testcontainers Integration Tests (`*IT.java`)
-4. **Verify before reporting done:** Run `mvn test` and `mvn verify` (with Testcontainers) and report exact pass/fail output.
+4. **Verify before reporting done:** Run `mvn test` / `mvn verify` for that module and report exact pass/fail output.
 
 ---
 
 ## 12. Progress Tracker
 
+> Live module-by-module status, environment snapshot, and cross-session resume instructions are maintained in [`PROGRESS.md`](./PROGRESS.md).
+
 | Phase | Scope | Status |
 | :--- | :--- | :--- |
-| **Phase 0** | Repo setup, `docker-compose.infra.yml`, `libs/common-kernel` | `NOT_STARTED` |
-| **Phase 1** | `discovery-server`, `config-server`, `auth-service`, `api-gateway`, `user-service` | `NOT_STARTED` |
-| **Phase 2** | `catalog-service` (CQRS), `inventory-service`, `cart-service` | `NOT_STARTED` |
-| **Phase 3** | `payment-service`, `order-service` (Saga+CQRS), `shipping-service`, `notification-service` | `NOT_STARTED` |
-| **Phase 4** | Angular 19 Storefront & Admin Portal | `NOT_STARTED` |
-| **Phase 5** | Jenkins CI/CD, Docker Compose full stack, Grafana/Zipkin, Load testing | `NOT_STARTED` |
+| **Phase 0** | Repo setup, `docker-compose.infra.yml` on `192.168.0.200`, `libs/common-kernel` | `DONE` |
+| **Phase 1 (Core)** | `discovery-server`, `auth-service`, `catalog-service`, `cart-service`, `order-service`, `api-gateway` | `DONE` |
+| **Phase 2 (Pack A)** | `user-service`, `inventory-service`, `storefront-bff` | `DONE` |
+| **Phase 3 (Pack B)** | `payment-service`, `shipping-service`, `notification-service`, full Saga compensations | `NOT_STARTED` |
+| **Phase 4 (UI)** | Angular 19 Storefront & Admin Portal | `NOT_STARTED` |
+| **Phase 5 (Pack C)** | `config-server`, Jenkins CI/CD, Docker Compose full stack, Grafana/Zipkin, Load testing | `NOT_STARTED` |

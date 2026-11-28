@@ -28,6 +28,8 @@ spring:
       host: ${REDIS_HOST:192.168.0.200}
       port: ${REDIS_PORT:6379}
       timeout: 2s
+  redisson:
+    config: classpath:redisson.yml
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:192.168.0.200:9092}
     consumer:

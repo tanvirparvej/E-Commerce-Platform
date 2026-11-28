@@ -1,0 +1,11 @@
+singleServerConfig:
+  address: "redis://${REDIS_HOST:192.168.0.200}:${REDIS_PORT:6379}"
+  connectionMinimumIdleSize: 1
+  connectionPoolSize: 4
+  idleConnectionTimeout: 10000
+  connectTimeout: 5000
+  timeout: 2000
+  retryAttempts: 3
+  retryInterval: 1500
+threads: 4
+nettyThreads: 4

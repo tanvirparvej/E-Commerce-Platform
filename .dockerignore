@@ -1,0 +1,6 @@
+.git
+.gitignore
+**/target
+**/node_modules
+frontend/ecommerce-ui/dist
+*.log

@@ -1,0 +1,308 @@
+name: ecommerce-apps
+
+x-java-env: &common-env
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: ${POSTGRES_USER:-postgres}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  EUREKA_ENABLED: "true"
+  EUREKA_URL: http://discovery-server:8761/eureka/
+  AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILES:-docker}
+
+services:
+  discovery-server:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: platform/discovery-server
+        ARTIFACT_ID: discovery-server
+        SERVER_PORT: 8761
+    container_name: ecom-discovery-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    mem_limit: 256m
+    networks:
+      - ecommerce-net
+
+  config-server:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: platform/config-server
+        ARTIFACT_ID: config-server
+        SERVER_PORT: 8888
+    container_name: ecom-config-server
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8888:8888"
+    environment:
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    mem_limit: 256m
+    networks:
+      - ecommerce-net
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/auth-service
+        ARTIFACT_ID: auth-service
+        SERVER_PORT: 8081
+    container_name: ecom-auth-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  user-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/user-service
+        ARTIFACT_ID: user-service
+        SERVER_PORT: 8082
+    container_name: ecom-user-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/catalog-service
+        ARTIFACT_ID: catalog-service
+        SERVER_PORT: 8083
+    container_name: ecom-catalog-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/inventory-service
+        ARTIFACT_ID: inventory-service
+        SERVER_PORT: 8084
+    container_name: ecom-inventory-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/cart-service
+        ARTIFACT_ID: cart-service
+        SERVER_PORT: 8085
+    container_name: ecom-cart-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  order-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/order-service
+        ARTIFACT_ID: order-service
+        SERVER_PORT: 8086
+    container_name: ecom-order-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8086:8086"
+    environment:
+      <<: *common-env
+      CATALOG_BASE_URL: http://catalog-service:8083
+    mem_limit: 384m
+    networks:
+      - ecommerce-net
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/payment-service
+        ARTIFACT_ID: payment-service
+        SERVER_PORT: 8087
+    container_name: ecom-payment-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8087:8087"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/notification-service
+        ARTIFACT_ID: notification-service
+        SERVER_PORT: 8088
+    container_name: ecom-notification-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8088:8088"
+    environment:
+      <<: *common-env
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  shipping-service:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: services/shipping-service
+        ARTIFACT_ID: shipping-service
+        SERVER_PORT: 8089
+    container_name: ecom-shipping-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8089:8089"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  storefront-bff:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: bff/storefront-bff
+        ARTIFACT_ID: storefront-bff
+        SERVER_PORT: 8091
+    container_name: ecom-storefront-bff
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8091:8091"
+    environment:
+      <<: *common-env
+      CATALOG_BASE_URL: http://catalog-service:8083
+      INVENTORY_BASE_URL: http://inventory-service:8084
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: docker/java-service.Dockerfile
+      args:
+        MODULE_DIR: platform/api-gateway
+        ARTIFACT_ID: api-gateway
+        SERVER_PORT: 8080
+    container_name: ecom-api-gateway
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+      - auth-service
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *common-env
+      AUTH_SERVICE_URI: http://auth-service:8081
+      USER_SERVICE_URI: http://user-service:8082
+      CATALOG_SERVICE_URI: http://catalog-service:8083
+      INVENTORY_SERVICE_URI: http://inventory-service:8084
+      CART_SERVICE_URI: http://cart-service:8085
+      ORDER_SERVICE_URI: http://order-service:8086
+      PAYMENT_SERVICE_URI: http://payment-service:8087
+      NOTIFICATION_SERVICE_URI: http://notification-service:8088
+      SHIPPING_SERVICE_URI: http://shipping-service:8089
+      STOREFRONT_BFF_URI: http://storefront-bff:8091
+    mem_limit: 384m
+    networks:
+      - ecommerce-net
+
+  ecommerce-ui:
+    build:
+      context: ./frontend/ecommerce-ui
+      dockerfile: Dockerfile
+    container_name: ecom-ui
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "4200:80"
+    mem_limit: 128m
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    external: true
+    name: ecommerce-net

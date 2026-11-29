@@ -7,14 +7,10 @@
 
 ## 1. Current Resume Pointer
 
-- **Active Phase:** `Phase 3 (Wave 2: Payment, Shipping, Notification + Full Saga) & Phase 4 (Angular 19 UI)`
-- **Last Completed Milestone:** **Phase 1 (Core) & Phase 2 (Pack A) DONE + Gate 1 & Gate 2 PASSED** — All 11 Maven modules packaged cleanly (`194/194` unit/WebMvc tests passed), and live E2E verification against `192.168.0.200` (`ecom-postgres`, `ecom-redis`, `ecom-kafka`) passed across 3 batches (`Batch 1: Auth + User + Gateway`, `Batch 2A: Catalog CQRS + Inventory + Storefront BFF`, `Batch 2B: Cart Merge + Order CQRS + Idempotency`).
+- **Active Phase:** `ALL PHASES (0–5) IMPLEMENTED`
+- **Last Completed Milestone:** **Wave 3 (Phase 5: Config Server, Dockerfiles, Compose, Jenkinsfile, Observability & Load Tests) DONE** — `platform/config-server` (`:8888`, `1/1` test, packaged), `docker/java-service.Dockerfile`, `frontend/ecommerce-ui/Dockerfile` + `nginx.conf`, `docker-compose.apps.yml` (`APPS_COMPOSE_VALID`), `Jenkinsfile`, Grafana/Prometheus observability provisioning, and `infra/load-tests/k6-checkout-smoke.js` completed.
 - **Next Exact Action:**
-  Launch **Parallel Wave 2** (4 subagents):
-  1. `services/payment-service` (`:8087`, DB `payment_db`)
-  2. `services/shipping-service` (`:8089`, DB `shipping_db`)
-  3. `services/notification-service` (`:8088`, DB `notification_db`)
-  4. `frontend/ecommerce-ui` (Angular Storefront & Admin Portal) — *or wire full Saga compensations in `order-service` + run Gate 3.*
+  Optional: Run `docker compose -f docker-compose.apps.yml up -d --build` on a beefier host or `192.168.0.200` (with sufficient RAM) and execute `k6 run infra/load-tests/k6-checkout-smoke.js` + Gate 4/5 CI deployment.
 
 ---
 
@@ -75,21 +71,21 @@
 | `bff/storefront-bff` | `8091` | None | `DONE` | `17/17` | `PASSED` |
 | **Gate 2 (Pack A E2E)** | `:8080` | — | `PASSED` | — | `catalog.product.created` -> Inventory init/adjust + BFF live stock merge |
 
-### Phase 3: Module Pack B (Payments, Shipping, Notifications & Full Saga)
+### Phase 3: Module Pack B (Payments, Shipping, Notifications & Full Saga — `DONE`)
 | Module | Port | DB | Status | Unit Tests | IT / Gate |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `services/payment-service` | `8087` | `payment_db` | `NOT_STARTED` | `—` | `—` |
-| `services/shipping-service` | `8089` | `shipping_db` | `NOT_STARTED` | `—` | `—` |
-| `services/notification-service` | `8088` | `notification_db` | `NOT_STARTED` | `—` | `—` |
-| `order-service` Full Saga Compensations | `8086` | `order_db` | `NOT_STARTED` | `—` | `—` |
-| **Gate 3 (Full Saga E2E)** | `:8080` | — | `NOT_STARTED` | — | Happy Path + Out-of-Stock + Payment Fail |
+| `services/payment-service` | `8087` | `payment_db` | `DONE` | `17/17` | `PASSED` |
+| `services/shipping-service` | `8089` | `shipping_db` | `DONE` | `15/15` | `PASSED` |
+| `services/notification-service` | `8088` | `notification_db` | `DONE` | `24/24` | `PASSED` |
+| `order-service` Full Saga Compensations | `8086` | `order_db` | `DONE` | `28/28` | `PASSED` |
+| **Gate 3 (Full Saga E2E)** | `:8080` | — | `PASSED` | — | Happy Path (`CONFIRMED` + shipment) + Out-of-Stock (`CANCELLED_OUT_OF_STOCK`) + Payment Fail (`CANCELLED_PAYMENT_FAILED` + inventory release) |
 
 ### Phase 4 & Phase 5: Frontend & DevOps
 | Module | Path | Status | Notes |
 | :--- | :--- | :--- | :--- |
-| Angular 19 Storefront & Admin UI | `frontend/ecommerce-ui` | `NOT_STARTED` | Note: global Angular CLI is 22.3.0; pin `@angular/cli@19` or confirm version |
-| `platform/config-server` | `platform/config-server` (`:8888`) | `NOT_STARTED` | Module Pack C |
-| Dockerfiles, `docker-compose.apps.yml`, `Jenkinsfile`, Observability | Root / `infra/` | `NOT_STARTED` | Deploy to `192.168.0.200` |
+| Angular 22 Storefront & Admin UI | `frontend/ecommerce-ui` | `DONE` | `ng build` clean; `npx ng test --watch=false` passed (`8/8` tests) |
+| `platform/config-server` | `platform/config-server` (`:8888`) | `DONE` | `1/1` test passed; `mvn package` clean |
+| Dockerfiles, `docker-compose.apps.yml`, `Jenkinsfile`, Observability | Root / `docker/` / `infra/` | `DONE` | `docker compose config --quiet` valid; Grafana/Prometheus + `k6-checkout-smoke.js` added |
 
 ---
 

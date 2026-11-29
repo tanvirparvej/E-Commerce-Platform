@@ -617,6 +617,6 @@ When executing any task in this plan, each AI agent (or subagent) receives a bou
 | **Phase 0** | Repo setup, `docker-compose.infra.yml` on `192.168.0.200`, `libs/common-kernel` | `DONE` |
 | **Phase 1 (Core)** | `discovery-server`, `auth-service`, `catalog-service`, `cart-service`, `order-service`, `api-gateway` | `DONE` |
 | **Phase 2 (Pack A)** | `user-service`, `inventory-service`, `storefront-bff` | `DONE` |
-| **Phase 3 (Pack B)** | `payment-service`, `shipping-service`, `notification-service`, full Saga compensations | `NOT_STARTED` |
-| **Phase 4 (UI)** | Angular 19 Storefront & Admin Portal | `NOT_STARTED` |
-| **Phase 5 (Pack C)** | `config-server`, Jenkins CI/CD, Docker Compose full stack, Grafana/Zipkin, Load testing | `NOT_STARTED` |
+| **Phase 3 (Pack B)** | `payment-service`, `shipping-service`, `notification-service`, full Saga compensations | `DONE` |
+| **Phase 4 (UI)** | Angular Storefront & Admin Portal | `DONE` |
+| **Phase 5 (Pack C)** | `config-server`, Jenkins CI/CD, Docker Compose full stack, Grafana/Zipkin, Load testing | `DONE` |

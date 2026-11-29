@@ -31,6 +31,7 @@
     <modules>
         <module>libs/common-kernel</module>
         <module>platform/discovery-server</module>
+        <module>platform/config-server</module>
         <module>platform/api-gateway</module>
         <module>bff/storefront-bff</module>
         <module>services/auth-service</module>

@@ -69,7 +69,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                     </td>
                     <td class="py-3.5 text-right">
                       <div class="inline-flex items-center gap-3 text-xs font-semibold">
-                        <a [routerLink]="['/products', p.slug]" class="text-indigo-600 hover:text-indigo-700">
+                        <a [routerLink]="['/products', p.slug]" class="text-brand-600 hover:text-brand-700">
                           View
                         </a>
                         <button
@@ -131,7 +131,22 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
             </div>
             <div class="sm:col-span-2">
               <label class="label-text" for="prodImage">Primary Image URL (Optional)</label>
-              <input id="prodImage" type="url" formControlName="imageUrl" class="input-field" />
+              <input id="prodImage" type="url" formControlName="imageUrl" class="input-field" placeholder="https://cdn.example.com/saree-red.jpg" />
+              <p class="mt-1 text-[11px] text-slate-500">
+                Paste a public image URL (JPG/PNG/WebP). It is shown as the product photo.
+              </p>
+              @if (productForm.controls.imageUrl.value) {
+                <img
+                  [src]="productForm.controls.imageUrl.value"
+                  alt="Preview"
+                  class="mt-2 h-28 w-28 rounded-xl border border-slate-200 object-cover"
+                  (error)="imagePreviewFailed.set(true)"
+                  (load)="imagePreviewFailed.set(false)"
+                />
+                @if (imagePreviewFailed()) {
+                  <p class="mt-1 text-[11px] font-semibold text-rose-600">Image could not be loaded from that URL.</p>
+                }
+              }
             </div>
 
             <div class="border-t border-slate-100 pt-4 sm:col-span-2">
@@ -146,8 +161,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               <input id="varTitle" type="text" formControlName="variantTitle" placeholder="Standard / Black" class="input-field" />
             </div>
             <div>
-              <label class="label-text" for="varPrice">Price (Cents)</label>
-              <input id="varPrice" type="number" min="0" formControlName="priceCents" class="input-field" />
+              <label class="label-text" for="varPrice">Price (৳ Taka)</label>
+              <input id="varPrice" type="number" min="0" step="1" formControlName="priceCents" class="input-field" />
             </div>
             <div>
               <label class="label-text" for="varCurrency">Currency</label>
@@ -183,8 +198,8 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               <input id="addVarTitle" type="text" formControlName="title" class="input-field" />
             </div>
             <div>
-              <label class="label-text" for="addVarPrice">Price (Cents)</label>
-              <input id="addVarPrice" type="number" min="0" formControlName="priceCents" class="input-field" />
+              <label class="label-text" for="addVarPrice">Price (৳ Taka)</label>
+              <input id="addVarPrice" type="number" min="0" step="1" formControlName="priceCents" class="input-field" />
             </div>
             <div class="flex items-end">
               <button type="submit" [disabled]="variantForm.invalid || saving()" class="btn-primary w-full">
@@ -211,6 +226,7 @@ export class AdminProductsComponent implements OnInit {
   protected readonly categories = signal<CategoryNode[]>([]);
   protected readonly variantTargetId = signal<string | null>(null);
   protected readonly variantTargetName = signal('');
+  protected readonly imagePreviewFailed = signal(false);
 
   protected readonly flatCategories = computed(() => {
     const list: { id: string; name: string; slug: string }[] = [];
@@ -235,14 +251,14 @@ export class AdminProductsComponent implements OnInit {
     imageUrl: [''],
     sku: ['', [Validators.required]],
     variantTitle: ['Standard'],
-    priceCents: [1999, [Validators.required, Validators.min(0)]],
-    currency: ['USD', [Validators.required, Validators.minLength(3), Validators.maxLength(3)]],
+    priceCents: [1990, [Validators.required, Validators.min(0)]],
+    currency: ['BDT', [Validators.required, Validators.minLength(3), Validators.maxLength(3)]],
   });
 
   protected readonly variantForm = this.fb.nonNullable.group({
     sku: ['', [Validators.required]],
     title: [''],
-    priceCents: [1999, [Validators.required, Validators.min(0)]],
+    priceCents: [1990, [Validators.required, Validators.min(0)]],
   });
 
   ngOnInit(): void {
@@ -291,7 +307,7 @@ export class AdminProductsComponent implements OnInit {
           {
             sku: val.sku.trim(),
             title: val.variantTitle.trim() || null,
-            priceCents: Number(val.priceCents),
+            priceCents: Math.round(Number(val.priceCents) * 100),
             currency: val.currency.trim().toUpperCase(),
             status: 'ACTIVE',
           },
@@ -314,7 +330,7 @@ export class AdminProductsComponent implements OnInit {
   protected selectProductForVariant(productId: string, name: string): void {
     this.variantTargetId.set(productId);
     this.variantTargetName.set(name);
-    this.variantForm.reset({ sku: '', title: '', priceCents: 1999 });
+    this.variantForm.reset({ sku: '', title: '', priceCents: 1990 });
   }
 
   protected addVariant(): void {
@@ -328,8 +344,8 @@ export class AdminProductsComponent implements OnInit {
       .addVariant(productId, {
         sku: val.sku.trim(),
         title: val.title.trim() || null,
-        priceCents: Number(val.priceCents),
-        currency: 'USD',
+        priceCents: Math.round(Number(val.priceCents) * 100),
+        currency: 'BDT',
         status: 'ACTIVE',
       })
       .subscribe({

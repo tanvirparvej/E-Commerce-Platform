@@ -26,7 +26,7 @@ export class StatusBadgeComponent {
       return `${base} bg-amber-50 text-amber-700 ring-1 ring-amber-200`;
     }
     if (s === 'SHIPPED' || s === 'IN_TRANSIT' || s === 'OUT_FOR_DELIVERY') {
-      return `${base} bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200`;
+      return `${base} bg-brand-50 text-brand-700 ring-1 ring-brand-200`;
     }
     if (s.includes('CANCEL') || s === 'FAILED' || s === 'OUT_OF_STOCK' || s === 'ARCHIVED') {
       return `${base} bg-rose-50 text-rose-700 ring-1 ring-rose-200`;

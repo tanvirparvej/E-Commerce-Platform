@@ -17,7 +17,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-xl font-black text-slate-900">Order History</h1>
-          <p class="mt-1 text-sm text-slate-500">CQRS read projections from order_summary_view</p>
+          <p class="mt-1 text-sm text-slate-500">Track your past orders and their delivery status</p>
         </div>
 
         <select
@@ -63,7 +63,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
               </div>
               <div class="flex items-center gap-4">
                 <span class="text-base font-extrabold text-slate-900">
-                  {{ order.totalCents | money : 'USD' }}
+                  {{ order.totalCents | money : 'BDT' }}
                 </span>
                 <a [routerLink]="['/orders', order.orderId]" class="btn-secondary py-2">
                   Track Order

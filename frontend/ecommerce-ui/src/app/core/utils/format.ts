@@ -11,15 +11,28 @@ export function generateUuid(): string {
   });
 }
 
-export function formatMoneyCents(cents: number | null | undefined, currency = 'USD'): string {
+export function formatMoneyCents(cents: number | null | undefined, currency = 'BDT'): string {
   const safeCents = typeof cents === 'number' && Number.isFinite(cents) ? cents : 0;
+  // Astha is a Bangladesh-only store: prices are always shown in Taka.
+  // Legacy catalog rows saved with 'USD' are displayed as BDT too, so the
+  // storefront never shows a foreign currency symbol.
+  const rawCode = (currency || 'BDT').toUpperCase();
+  const code = rawCode === 'USD' || rawCode === '' ? 'BDT' : rawCode;
+  const amount = safeCents / 100;
   try {
+    if (code === 'BDT') {
+      const formatted = new Intl.NumberFormat('en-IN', {
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+        maximumFractionDigits: 2,
+      }).format(amount);
+      return `৳ ${formatted}`;
+    }
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
-      currency: currency || 'USD',
-    }).format(safeCents / 100);
+      currency: code,
+    }).format(amount);
   } catch {
-    return `$${(safeCents / 100).toFixed(2)}`;
+    return `৳ ${amount.toFixed(0)}`;
   }
 }
 

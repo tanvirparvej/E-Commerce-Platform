@@ -54,7 +54,7 @@ import { MoneyPipe } from '../../../core/utils/money.pipe';
                     <div>
                       <h2 class="text-base font-bold text-slate-900">{{ item.productName }}</h2>
                       <p class="mt-0.5 font-mono text-xs text-slate-500">{{ item.sku }}</p>
-                      <p class="mt-1 text-sm font-semibold text-indigo-700">
+                      <p class="mt-1 text-sm font-semibold text-brand-700">
                         {{ item.unitPriceCents | money : item.currency }} each
                       </p>
                     </div>

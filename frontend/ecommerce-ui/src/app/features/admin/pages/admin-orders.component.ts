@@ -67,14 +67,14 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                       <app-status-badge [status]="order.status" />
                     </td>
                     <td class="py-3.5 pr-4 font-bold text-slate-900">
-                      {{ order.totalCents | money : 'USD' }}
+                      {{ order.totalCents | money : 'BDT' }}
                     </td>
                     <td class="py-3.5 pr-4 text-xs text-slate-500">
                       {{ order.createdAt | date : 'short' }}
                     </td>
                     <td class="py-3.5 text-right">
                       <div class="inline-flex gap-3 text-xs font-semibold">
-                        <a [routerLink]="['/orders', order.orderId]" class="text-indigo-600 hover:text-indigo-700">
+                        <a [routerLink]="['/orders', order.orderId]" class="text-brand-600 hover:text-brand-700">
                           Details
                         </a>
                         <button

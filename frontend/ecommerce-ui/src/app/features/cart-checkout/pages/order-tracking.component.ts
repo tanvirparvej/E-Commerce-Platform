@@ -18,7 +18,7 @@ const HAPPY_STEPS = ['PENDING', 'INVENTORY_RESERVED', 'CONFIRMED', 'SHIPPED', 'D
     <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <a routerLink="/account/orders" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700">
+          <a routerLink="/account/orders" class="text-xs font-semibold text-brand-600 hover:text-brand-700">
             ← Back to Order History
           </a>
           <h1 class="mt-1 text-2xl font-black text-slate-900 sm:text-3xl">
@@ -32,9 +32,9 @@ const HAPPY_STEPS = ['PENDING', 'INVENTORY_RESERVED', 'CONFIRMED', 'SHIPPED', 'D
 
         <div class="flex items-center gap-3">
           @if (pollingActive()) {
-            <span class="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-              <span class="h-2 w-2 animate-ping rounded-full bg-indigo-600"></span>
-              Live Saga Polling
+            <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+              <span class="h-2 w-2 animate-ping rounded-full bg-brand-600"></span>
+              Live Status Updates
             </span>
           }
           <button type="button" (click)="refreshNow()" class="btn-secondary py-2">
@@ -73,7 +73,7 @@ const HAPPY_STEPS = ['PENDING', 'INVENTORY_RESERVED', 'CONFIRMED', 'SHIPPED', 'D
             <div class="flex items-center gap-3">
               <app-status-badge [status]="o.status" />
               @if (o.sagaStep) {
-                <span class="font-mono text-xs text-slate-500">Saga step: {{ o.sagaStep }}</span>
+                <span class="font-mono text-xs text-slate-500">Progress: {{ o.sagaStep }}</span>
               }
             </div>
             <span class="text-xs text-slate-500">
@@ -95,7 +95,7 @@ const HAPPY_STEPS = ['PENDING', 'INVENTORY_RESERVED', 'CONFIRMED', 'SHIPPED', 'D
                   class="rounded-2xl border p-3 text-center transition"
                   [class]="
                     currentStepIndex() >= idx
-                      ? 'border-indigo-200 bg-indigo-50 text-indigo-800'
+                      ? 'border-brand-200 bg-brand-50 text-brand-800'
                       : 'border-slate-200 bg-slate-50 text-slate-400'
                   "
                 >
@@ -197,7 +197,7 @@ const HAPPY_STEPS = ['PENDING', 'INVENTORY_RESERVED', 'CONFIRMED', 'SHIPPED', 'D
                   </div>
                   <p class="font-mono text-slate-700">Tracking #: {{ ship.trackingNumber }}</p>
                   @if (ship.events.length > 0) {
-                    <ul class="mt-3 space-y-2 border-l-2 border-indigo-200 pl-3">
+                    <ul class="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
                       @for (evt of ship.events; track evt.occurredAt) {
                         <li>
                           <p class="font-bold text-slate-800">{{ evt.status }}</p>
@@ -271,7 +271,7 @@ export class OrderTrackingComponent implements OnInit, OnDestroy {
     this.orderApi.cancelOrder(this.orderId, 'Cancelled by customer from tracking page').subscribe({
       next: () => {
         this.cancelling.set(false);
-        this.toastStore.info('Order Cancelled', 'Cancellation requested and Saga compensation triggered.');
+        this.toastStore.info('Order Cancelled', 'Cancellation requested. Any payment will be refunded automatically.');
         this.fetchOrder(false);
       },
       error: () => {

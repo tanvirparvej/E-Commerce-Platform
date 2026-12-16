@@ -14,28 +14,28 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
             <nav class="mt-1 space-y-1">
               <a
                 routerLink="/account/profile"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Profile
               </a>
               <a
                 routerLink="/account/addresses"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Address Book
               </a>
               <a
                 routerLink="/account/orders"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Order History
               </a>
               <a
                 routerLink="/account/notifications"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Notifications

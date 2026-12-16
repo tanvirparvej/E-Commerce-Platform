@@ -71,7 +71,7 @@ export class ToastContainerComponent {
       case 'warning':
         return 'border-amber-200';
       default:
-        return 'border-indigo-200';
+        return 'border-brand-200';
     }
   }
 
@@ -84,7 +84,7 @@ export class ToastContainerComponent {
       case 'warning':
         return 'bg-amber-100 text-amber-700';
       default:
-        return 'bg-indigo-100 text-indigo-700';
+        return 'bg-brand-100 text-brand-700';
     }
   }
 }

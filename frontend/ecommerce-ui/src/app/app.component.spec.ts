@@ -17,11 +17,11 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render NovaCart brand in navbar', async () => {
+  it('should render Astha brand in navbar', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('NovaCart');
+    expect(compiled.textContent).toContain('Astha');
   });
 });

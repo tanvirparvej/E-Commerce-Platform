@@ -16,7 +16,10 @@ public interface ProductWriteRepository extends JpaRepository<Product, UUID> {
 
     boolean existsByCategoryId(UUID categoryId);
 
-    @EntityGraph(attributePaths = {"variants", "images"})
+    // Only one collection may be fetch-joined: Hibernate throws MultipleBagFetchException
+    // when both "variants" and "images" are fetched at once. Images are loaded lazily
+    // inside the transactional command handlers that need them.
+    @EntityGraph(attributePaths = {"variants"})
     Optional<Product> findDetailedById(UUID id);
 
     List<Product> findByCategoryId(UUID categoryId);

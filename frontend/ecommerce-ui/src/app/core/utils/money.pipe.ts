@@ -6,7 +6,7 @@ import { formatMoneyCents } from './format';
   standalone: true,
 })
 export class MoneyPipe implements PipeTransform {
-  transform(cents: number | null | undefined, currency = 'USD'): string {
+  transform(cents: number | null | undefined, currency = 'BDT'): string {
     return formatMoneyCents(cents, currency);
   }
 }

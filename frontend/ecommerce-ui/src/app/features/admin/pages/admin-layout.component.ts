@@ -34,28 +34,28 @@ import { AuthStore } from '../../../core/stores/auth.store';
             <nav class="mt-1 space-y-1">
               <a
                 routerLink="/admin/products"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Products & Variants
               </a>
               <a
                 routerLink="/admin/categories"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Categories
               </a>
               <a
                 routerLink="/admin/inventory"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Inventory Stock
               </a>
               <a
                 routerLink="/admin/orders"
-                routerLinkActive="bg-indigo-50 text-indigo-700 font-semibold"
+                routerLinkActive="bg-brand-50 text-brand-700 font-semibold"
                 class="block rounded-xl px-3 py-2.5 text-sm text-slate-600 transition hover:bg-slate-100"
               >
                 Orders & Shipments

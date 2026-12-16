@@ -10,20 +10,23 @@ import { ToastStore } from '../../core/stores/toast.store';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, FormsModule],
   template: `
-    <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        <div class="flex items-center gap-6">
-          <a routerLink="/" class="flex items-center gap-2.5">
-            <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-sm font-black text-white shadow-xs">
-              NC
-            </span>
-            <span class="text-lg font-extrabold tracking-tight text-slate-900">NovaCart</span>
+    <header class="sticky top-0 z-30 border-b border-brand-100/70 bg-white/95 backdrop-blur-md">
+      <!-- Announcement bar -->
+      <div class="bg-brand-950 px-4 py-1.5 text-center text-[11px] font-medium tracking-wide text-brand-100">
+        Cash on Delivery across Bangladesh · Free delivery in Dhaka on orders over ৳2,000
+      </div>
+
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-7">
+          <a routerLink="/" class="flex flex-col leading-none">
+            <span class="font-display text-2xl font-bold tracking-tight text-brand-900">Astha</span>
+            <span class="mt-1 text-[9px] font-semibold tracking-[0.28em] text-gold-600 uppercase">Toma's Collection</span>
           </a>
 
           <nav class="hidden items-center gap-1 md:flex">
             <a
               routerLink="/"
-              routerLinkActive="bg-indigo-50 text-indigo-700"
+              routerLinkActive="bg-brand-50 text-brand-700"
               [routerLinkActiveOptions]="{ exact: true }"
               class="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
@@ -31,15 +34,15 @@ import { ToastStore } from '../../core/stores/toast.store';
             </a>
             <a
               routerLink="/products"
-              routerLinkActive="bg-indigo-50 text-indigo-700"
+              routerLinkActive="bg-brand-50 text-brand-700"
               class="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
-              Catalog
+              Shop
             </a>
             @if (authStore.isAuthenticated()) {
               <a
                 routerLink="/account"
-                routerLinkActive="bg-indigo-50 text-indigo-700"
+                routerLinkActive="bg-brand-50 text-brand-700"
                 class="rounded-xl px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
               >
                 Account
@@ -63,12 +66,12 @@ import { ToastStore } from '../../core/stores/toast.store';
               type="search"
               [(ngModel)]="searchTerm"
               name="navSearch"
-              placeholder="Search products, brands, or SKUs..."
-              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-10 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+              placeholder="Search sarees, kurtis, hijabs..."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-10 pl-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
             />
             <button
               type="submit"
-              class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:text-indigo-600"
+              class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:text-brand-600"
               aria-label="Search catalog"
             >
               Go
@@ -85,7 +88,7 @@ import { ToastStore } from '../../core/stores/toast.store';
           >
             <span>Cart</span>
             <span
-              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-bold text-white"
+              class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white"
             >
               {{ cartStore.totalQuantity() }}
             </span>

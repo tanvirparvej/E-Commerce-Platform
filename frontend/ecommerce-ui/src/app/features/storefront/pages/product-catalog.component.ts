@@ -23,9 +23,9 @@ interface FlatCategory {
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 class="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">Product Catalog</h1>
+          <h1 class="font-display text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Our Collection</h1>
           <p class="mt-1 text-sm text-slate-500">
-            Full-text PostgreSQL tsvector search & CQRS read projections
+            Sarees, salwar kameez, kurtis, hijabs and modest wear for every occasion
           </p>
         </div>
 
@@ -65,7 +65,7 @@ interface FlatCategory {
                   <button
                     type="button"
                     (click)="resetFilters()"
-                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    class="text-xs font-semibold text-brand-600 hover:text-brand-700"
                   >
                     Reset
                   </button>
@@ -80,7 +80,7 @@ interface FlatCategory {
                     class="w-full rounded-xl px-3 py-2 text-left text-sm font-medium transition"
                     [class]="
                       selectedCategory() === ''
-                        ? 'bg-indigo-50 font-semibold text-indigo-700'
+                        ? 'bg-brand-50 font-semibold text-brand-700'
                         : 'text-slate-600 hover:bg-slate-100'
                     "
                   >
@@ -96,7 +96,7 @@ interface FlatCategory {
                       [style.padding-left.px]="12 + cat.depth * 14"
                       [class]="
                         selectedCategory() === cat.slug
-                          ? 'bg-indigo-50 font-semibold text-indigo-700'
+                          ? 'bg-brand-50 font-semibold text-brand-700'
                           : 'text-slate-600 hover:bg-slate-100'
                       "
                     >
@@ -114,20 +114,20 @@ interface FlatCategory {
                 type="text"
                 [ngModel]="brand()"
                 (ngModelChange)="onBrandChange($event)"
-                placeholder="e.g. Apple, Sony..."
+                placeholder="e.g. Astha, Aarong..."
                 class="input-field"
               />
             </div>
 
             <div class="border-t border-slate-100 pt-5">
-              <span class="label-text">Price Range (USD)</span>
+              <span class="label-text">Price Range (৳)</span>
               <div class="grid grid-cols-2 gap-2">
                 <input
                   type="number"
                   min="0"
                   [ngModel]="minPriceDollars()"
                   (ngModelChange)="onMinPriceChange($event)"
-                  placeholder="Min $"
+                  placeholder="Min ৳"
                   class="input-field"
                 />
                 <input
@@ -135,7 +135,7 @@ interface FlatCategory {
                   min="0"
                   [ngModel]="maxPriceDollars()"
                   (ngModelChange)="onMaxPriceChange($event)"
-                  placeholder="Max $"
+                  placeholder="Max ৳"
                   class="input-field"
                 />
               </div>

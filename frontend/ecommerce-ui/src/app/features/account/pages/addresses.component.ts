@@ -48,7 +48,7 @@ import { ToastStore } from '../../../core/stores/toast.store';
                   {{ addr.city }}, {{ addr.state }} {{ addr.postalCode }}, {{ addr.country }}
                 </p>
                 <div class="mt-4 flex gap-3 text-xs font-semibold">
-                  <button type="button" (click)="editAddress(addr)" class="text-indigo-600 hover:text-indigo-700">
+                  <button type="button" (click)="editAddress(addr)" class="text-brand-600 hover:text-brand-700">
                     Edit
                   </button>
                   <button type="button" (click)="deleteAddress(addr.id)" class="text-rose-600 hover:text-rose-700">

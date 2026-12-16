@@ -37,14 +37,14 @@ import { UserApiService } from '../../../core/services/user-api.service';
           @for (item of notifications(); track item.id) {
             <li
               class="rounded-2xl border p-4 transition"
-              [class]="item.readAt ? 'border-slate-200 bg-white' : 'border-indigo-200 bg-indigo-50/40'"
+              [class]="item.readAt ? 'border-slate-200 bg-white' : 'border-brand-200 bg-brand-50/40'"
             >
               <div class="flex items-start justify-between gap-4">
                 <div>
                   <div class="flex items-center gap-2">
                     <h2 class="text-sm font-bold text-slate-900">{{ item.subject }}</h2>
                     @if (!item.readAt) {
-                      <span class="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-bold text-white">NEW</span>
+                      <span class="rounded-full bg-brand-600 px-2 py-0.5 text-[10px] font-bold text-white">NEW</span>
                     }
                   </div>
                   <p class="mt-1 text-xs leading-relaxed text-slate-600">{{ item.body }}</p>

@@ -21,13 +21,13 @@ import { MoneyPipe } from '../../../core/utils/money.pipe';
         <div>
           <h1 class="text-2xl font-black text-slate-900 sm:text-3xl">Checkout</h1>
           <p class="mt-1 text-sm text-slate-500">
-            Idempotent Saga order placement with live stock verification
+            Secure checkout with live stock verification · Cash on delivery available
           </p>
         </div>
 
         <div class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs">
           <span class="font-semibold text-slate-500">Idempotency-Key:</span>
-          <code class="font-mono text-indigo-700">{{ idempotencyKey().slice(0, 13) }}...</code>
+          <code class="font-mono text-brand-700">{{ idempotencyKey().slice(0, 13) }}...</code>
           <button
             type="button"
             (click)="regenerateKey()"
@@ -73,7 +73,7 @@ import { MoneyPipe } from '../../../core/utils/money.pipe';
                   <button
                     type="button"
                     (click)="useCustomAddress()"
-                    class="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                    class="text-xs font-semibold text-brand-600 hover:text-brand-700"
                   >
                     + Enter Custom Address
                   </button>
@@ -87,7 +87,7 @@ import { MoneyPipe } from '../../../core/utils/money.pipe';
                       class="rounded-2xl border p-4 text-left transition"
                       [class]="
                         selectedAddressId() === addr.id
-                          ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/20'
+                          ? 'border-brand-600 bg-brand-50/50 ring-2 ring-brand-600/20'
                           : 'border-slate-200 hover:border-slate-300'
                       "
                     >
@@ -181,7 +181,7 @@ import { MoneyPipe } from '../../../core/utils/money.pipe';
                   <span>{{ s.subtotalCents | money : s.currency }}</span>
                 </div>
                 <p class="mt-2 text-xs text-slate-500">
-                  Submitting places an asynchronous order (202 Accepted) and starts Inventory & Payment Saga orchestration.
+                  You will receive an order confirmation and can track delivery status from your account.
                 </p>
               </div>
 
@@ -254,7 +254,7 @@ export class CheckoutPageComponent implements OnInit {
                 itemCount: cart?.itemCount ?? items.length,
                 totalQuantity: cart?.totalQuantity ?? items.reduce((acc, i) => acc + i.quantity, 0),
                 subtotalCents: cart?.subtotalCents ?? items.reduce((acc, i) => acc + i.lineTotalCents, 0),
-                currency: cart?.currency ?? 'USD',
+                currency: cart?.currency ?? 'BDT',
                 addresses,
                 defaultAddress,
                 addressesAvailable: addresses.length > 0,
@@ -334,7 +334,7 @@ export class CheckoutPageComponent implements OnInit {
         {
           items: currentSummary.items.map((item) => ({ sku: item.sku, quantity: item.quantity })),
           shippingAddress,
-          currency: currentSummary.currency || 'USD',
+          currency: currentSummary.currency || 'BDT',
         },
         this.idempotencyKey()
       )

@@ -31,12 +31,12 @@ describe('AuthStore', () => {
   it('should decode JWT claims and detect ROLE_ADMIN', () => {
     const token = createFakeJwt({
       sub: 'user-123',
-      email: 'admin@novacart.dev',
+      email: 'admin@astha.dev',
       roles: ['ROLE_ADMIN', 'ROLE_CUSTOMER'],
       exp: Math.floor(Date.now() / 1000) + 900,
     });
 
-    store.login({ email: 'admin@novacart.dev', password: 'secret' }).subscribe();
+    store.login({ email: 'admin@astha.dev', password: 'secret' }).subscribe();
 
     const req = httpMock.expectOne('/api/v1/auth/login');
     expect(req.request.method).toBe('POST');
@@ -53,13 +53,13 @@ describe('AuthStore', () => {
 
     expect(store.isAuthenticated()).toBe(true);
     expect(store.isAdminOrSeller()).toBe(true);
-    expect(store.user()?.email).toBe('admin@novacart.dev');
+    expect(store.user()?.email).toBe('admin@astha.dev');
   });
 
   it('should clear tokens on logout', () => {
     const token = createFakeJwt({
       sub: 'user-123',
-      email: 'user@novacart.dev',
+      email: 'user@astha.dev',
       roles: ['ROLE_CUSTOMER'],
       exp: Math.floor(Date.now() / 1000) + 900,
     });

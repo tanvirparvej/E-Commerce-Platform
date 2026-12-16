@@ -14,9 +14,7 @@ import { ToastStore } from '../../../core/stores/toast.store';
     <div class="mx-auto flex min-h-[75vh] max-w-md items-center px-4 py-12">
       <div class="card-surface w-full p-8">
         <div class="text-center">
-          <span class="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-sm font-black text-white">
-            NC
-          </span>
+          <span class="font-display text-3xl font-bold tracking-tight text-brand-900">Astha</span>
           <h1 class="mt-4 text-2xl font-black text-slate-900">Welcome back</h1>
           <p class="mt-1 text-sm text-slate-500">Sign in to manage orders, addresses, and checkout</p>
         </div>
@@ -55,7 +53,7 @@ import { ToastStore } from '../../../core/stores/toast.store';
 
         <p class="mt-6 text-center text-sm text-slate-600">
           Don't have an account?
-          <a routerLink="/auth/register" class="font-semibold text-indigo-600 hover:text-indigo-700">
+          <a routerLink="/auth/register" class="font-semibold text-brand-600 hover:text-brand-700">
             Create one
           </a>
         </p>

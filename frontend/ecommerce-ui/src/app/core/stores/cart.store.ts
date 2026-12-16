@@ -29,7 +29,7 @@ export class CartStore {
   readonly itemCount = computed(() => this._cart()?.itemCount ?? 0);
   readonly totalQuantity = computed(() => this._cart()?.totalQuantity ?? 0);
   readonly subtotalCents = computed(() => this._cart()?.subtotalCents ?? 0);
-  readonly currency = computed(() => this._cart()?.currency ?? 'USD');
+  readonly currency = computed(() => this._cart()?.currency ?? 'BDT');
 
   openDrawer(): void {
     this._drawerOpen.set(true);

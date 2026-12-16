@@ -15,9 +15,9 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
   template: `
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <nav class="mb-6 flex items-center gap-2 text-xs font-medium text-slate-500">
-        <a routerLink="/" class="hover:text-indigo-600">Home</a>
+        <a routerLink="/" class="hover:text-brand-600">Home</a>
         <span>/</span>
-        <a routerLink="/products" class="hover:text-indigo-600">Catalog</a>
+        <a routerLink="/products" class="hover:text-brand-600">Catalog</a>
         @if (product(); as p) {
           <span>/</span>
           <span class="truncate text-slate-800">{{ p.name }}</span>
@@ -65,7 +65,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                     class="aspect-square overflow-hidden rounded-xl border-2 bg-slate-100 transition"
                     [class]="
                       activeImage() === img.url
-                        ? 'border-indigo-600 ring-2 ring-indigo-600/20'
+                        ? 'border-brand-600 ring-2 ring-brand-600/20'
                         : 'border-slate-200 hover:border-slate-300'
                     "
                   >
@@ -84,7 +84,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                   {{ p.brandName }}
                 </span>
               }
-              <span class="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
+              <span class="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
                 {{ p.categoryPath }}
               </span>
               <app-status-badge [status]="stockBadgeStatus()" />
@@ -135,7 +135,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                       class="rounded-2xl border p-3.5 text-left transition"
                       [class]="
                         selectedVariant()?.variantId === variant.variantId
-                          ? 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-600/20'
+                          ? 'border-brand-600 bg-brand-50/50 ring-2 ring-brand-600/20'
                           : 'border-slate-200 bg-white hover:border-slate-300'
                       "
                     >
@@ -143,7 +143,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge.co
                         <span class="text-sm font-bold text-slate-900">
                           {{ variant.title || variant.sku }}
                         </span>
-                        <span class="text-sm font-extrabold text-indigo-700">
+                        <span class="text-sm font-extrabold text-brand-700">
                           {{ variant.priceCents | money : variant.currency }}
                         </span>
                       </div>

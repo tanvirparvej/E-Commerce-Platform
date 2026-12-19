@@ -1,0 +1,4 @@
+# crontab for user tanvir on the VM server (crontab -l)
+# Keeps the Cloudflare tunnel alive across reboots and crashes.
+@reboot sleep 30 && /home/tanvir/.local/bin/cloudflared tunnel run ecom-demo > /tmp/cf-tunnel.log 2>&1
+*/5 * * * * pgrep -f "cloudflared tunnel run ecom-demo" >/dev/null || (/home/tanvir/.local/bin/cloudflared tunnel run ecom-demo > /tmp/cf-tunnel.log 2>&1)

@@ -1,0 +1,302 @@
+name: ecommerce-apps
+
+x-java-env: &common-env
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: ${POSTGRES_USER:-postgres}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  REDIS_HOST: redis
+  REDIS_PORT: 6379
+  KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+  EUREKA_ENABLED: "true"
+  EUREKA_URL: http://discovery-server:8761/eureka/
+  AUTH_JWKS_URI: http://auth-service:8081/.well-known/jwks.json
+  SPRING_PROFILES_ACTIVE: ${APP_PROFILES:-docker}
+
+services:
+  discovery-server:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/discovery-server-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8761
+    container_name: ecom-discovery-server
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    mem_limit: 256m
+    networks:
+      - ecommerce-net
+
+  config-server:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/config-server-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8888
+    container_name: ecom-config-server
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8888:8888"
+    environment:
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    mem_limit: 256m
+    networks:
+      - ecommerce-net
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/auth-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8081
+    container_name: ecom-auth-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  user-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/user-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8082
+    container_name: ecom-user-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/catalog-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8083
+    container_name: ecom-catalog-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/inventory-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8084
+    container_name: ecom-inventory-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/cart-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8085
+    container_name: ecom-cart-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *common-env
+      CATALOG_SERVICE_URL: http://catalog-service:8083
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  order-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/order-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8086
+    container_name: ecom-order-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8086:8086"
+    environment:
+      <<: *common-env
+      CATALOG_SERVICE_URL: http://catalog-service:8083
+    mem_limit: 352m
+    networks:
+      - ecommerce-net
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/payment-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8087
+    container_name: ecom-payment-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8087:8087"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/notification-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8088
+    container_name: ecom-notification-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8088:8088"
+    environment:
+      <<: *common-env
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_ENABLED: "false"
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  shipping-service:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/shipping-service-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8089
+    container_name: ecom-shipping-service
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8089:8089"
+    environment:
+      <<: *common-env
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  storefront-bff:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/storefront-bff-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8091
+    container_name: ecom-storefront-bff
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+    ports:
+      - "8091:8091"
+    environment:
+      <<: *common-env
+      CATALOG_SERVICE_URL: http://catalog-service:8083
+      INVENTORY_SERVICE_URL: http://inventory-service:8084
+      CART_SERVICE_URL: http://cart-service:8085
+      USER_SERVICE_URL: http://user-service:8082
+      ORDER_SERVICE_URL: http://order-service:8086
+      PAYMENT_SERVICE_URL: http://payment-service:8087
+      SHIPPING_SERVICE_URL: http://shipping-service:8089
+    mem_limit: 320m
+    networks:
+      - ecommerce-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: java-prebuilt.Dockerfile
+      args:
+        JAR_FILE: jars/api-gateway-1.0.0-SNAPSHOT.jar
+        SERVER_PORT: 8080
+    container_name: ecom-api-gateway
+    restart: unless-stopped
+    depends_on:
+      - discovery-server
+      - auth-service
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *common-env
+      AUTH_SERVICE_URI: http://auth-service:8081
+      USER_SERVICE_URI: http://user-service:8082
+      CATALOG_SERVICE_URI: http://catalog-service:8083
+      INVENTORY_SERVICE_URI: http://inventory-service:8084
+      CART_SERVICE_URI: http://cart-service:8085
+      ORDER_SERVICE_URI: http://order-service:8086
+      PAYMENT_SERVICE_URI: http://payment-service:8087
+      NOTIFICATION_SERVICE_URI: http://notification-service:8088
+      SHIPPING_SERVICE_URI: http://shipping-service:8089
+      STOREFRONT_BFF_URI: http://storefront-bff:8091
+      CORS_ALLOWED_ORIGINS: http://192.168.0.200:4200,http://localhost:4200,https://tanvir-parvej.indevs.in
+    mem_limit: 352m
+    networks:
+      - ecommerce-net
+
+  ecommerce-ui:
+    build:
+      context: ./ui
+      dockerfile: Dockerfile
+    container_name: ecom-ui
+    restart: unless-stopped
+    depends_on:
+      - api-gateway
+    ports:
+      - "4200:80"
+    mem_limit: 128m
+    networks:
+      - ecommerce-net
+
+networks:
+  ecommerce-net:
+    external: true
+    name: ecommerce-net

@@ -1,0 +1,8 @@
+tunnel: b1dc11be-0a52-464b-985d-a0d7b65e29b0
+credentials-file: /home/tanvir/.cloudflared/b1dc11be-0a52-464b-985d-a0d7b65e29b0.json
+ingress:
+  - hostname: tanvir-parvej.indevs.in
+    service: http://localhost:4200
+  - hostname: ssh.tanvir-parvej.indevs.in
+    service: ssh://localhost:22
+  - service: http_status:404
